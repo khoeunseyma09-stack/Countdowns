@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For My Love - 2027</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0b0a24; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; }
+  #text {
+    position: fixed; left: 0; right: 0; bottom: 8vh;
+    text-align: center; padding: 0 16px; pointer-events: none;
+    text-shadow: 0 0 12px #ff4d8d;
+  }
+  h1 { font-size: clamp(1.6rem, 7vw, 3rem); }
+  #timer { font-size: clamp(1.4rem, 6vw, 2.4rem); margin-top: 12px; color: #ffd166; }
+  p { margin-top: 10px; opacity: 0.8; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="text">
+  <h1 id="title"></h1>
+  <div id="timer"></div>
+  <p>Tap the sky to send a rocket 🚀</p>
+</div>
+
+<script>
+  const NAME = "My Love"; // change this to your girlfriend's name
+  const target = new Date(2027, 0, 1).getTime(); // midnight on your device
+
+  const canvas = document.getElementById("sky");
+  const ctx = canvas.getContext("2d");
+  const title = document.getElementById("title");
+  const timer = document.getElementById("timer");
+  let rockets = [], sparks = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  function launch(x, y) {
+    rockets.push({ x, y: canvas.height, targetY: y });
+  }
+
+  function explode(x, y) {
+    const color = `hsl(${320 + Math.random() * 50}, 100%, 65%)`;
+    const size = Math.min(canvas.width, canvas.height) / 1000;
+    for (let i = 0; i < 90; i++) {
+      const t = (i / 90) * Math.PI * 2;
+      // heart curve
+      const hx = 16 * Math.sin(t) ** 3;
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      sparks.push({ x, y, vx: hx * size, vy: hy * size, life: 100, color });
+    }
+  }
+
+  canvas.addEventListener("pointerdown", e => launch(e.clientX, e.clientY));
+
+  function autoLaunch() {
+    if (!document.hidden) {
+      launch(canvas.width * (0.15 + Math.random() * 0.7),
+             canvas.height * (0.15 + Math.random() * 0.3));
+    }
+  }
+  autoLaunch();
+  setInterval(autoLaunch, 1200);
+
+  function updateText() {
+    const left = target - Date.now();
+    if (left <= 0) {
+      title.textContent = `Happy New Year 2027, ${NAME}! ❤️`;
+      timer.textContent = "I love you";
+      return;
+    }
+    const s = Math.ceil(left / 1000);
+    const d = Math.floor(s / 86400);
+    const h = Math.floor(s / 3600) % 24;
+    const m = Math.floor(s / 60) % 60;
+    title.textContent = `${NAME}, counting down to 2027 with you ❤️`;
+    timer.textContent = `${d}d ${h}h ${m}m ${s % 60}s`;
+  }
+  updateText();
+  setInterval(updateText, 250);
+
+  function draw() {
+    // fading background leaves a trail
+    ctx.fillStyle = "rgba(11, 10, 36, 0.25)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = "28px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    rockets = rockets.filter(r => {
+      r.y -= canvas.height / 90;
+      if (r.y <= r.targetY) {
+        explode(r.x, r.targetY);
+        return false;
+      }
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      ctx.rotate(-Math.PI / 4); // point the rocket emoji upward
+      ctx.fillStyle = "#fff";
+      ctx.fillText("🚀", 0, 0);
+      ctx.restore();
+      return true;
+    });
+
+    sparks = sparks.filter(p => p.life > 0);
+    for (const p of sparks) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.95;
+      p.vy *= 0.95;
+      p.y += 0.3;
+      p.life--;
+      ctx.globalAlpha = p.life / 100;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+</script>
+</body>
+</html>
